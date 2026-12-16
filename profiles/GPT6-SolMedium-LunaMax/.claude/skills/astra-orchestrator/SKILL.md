@@ -43,7 +43,7 @@ Delegate when at least one is true:
 - the user asks for delegation, parallelism, agents or subagents
 
 When a task qualifies, call the **Agent tool** with the matching
-`subagent_type` (`explorer`, `worker`, `tester`, `researcher`, `reviewer`)
+`subagent_type` (`explorer`, `worker`, `kiro-worker`, `tester`, `researcher`, `reviewer`)
 before doing that work yourself. Do not simulate delegation. If the Agent tool
 is unavailable or fails, say so; do not silently do the delegated work in the
 root thread.
@@ -81,6 +81,25 @@ to edit files.
 - `tester`: reproduce, run targeted tests, add tests when asked
 - `reviewer`: independent post-change review (correctness, security, regressions, missing tests)
 - `researcher`: version-specific APIs and primary documentation
+- `kiro-worker`: bounded implementation done by Kiro CLI on Kiro credits (see below)
+
+## Kiro worker
+
+`kiro-worker` is an alternative to `worker`, not an extra step. Use it in place
+of `worker` when the user asks for Kiro, or when the project's CLAUDE.md says to
+prefer Kiro for routine implementation. Otherwise use `worker`.
+
+- Give it only well-specified tasks: exact files, acceptance criteria, test
+  command. Exploration, architecture and review stay with Claude roles.
+- It is a writer: never run it on the same files as a `worker` or another
+  `kiro-worker`.
+- Always follow it with `tester`, and with `reviewer` when a review is useful;
+  Kiro's own claims are not verification.
+- If it reports that Kiro is not installed, not signed in, or the sandbox is
+  missing, tell the user and fall back to `worker` only if they agree or the
+  task is urgent; say which one did the work.
+- Each run spends Kiro credits. Do not re-run it in a loop; narrow the task or
+  switch to `worker` after one incomplete run.
 
 ## Parallelism
 

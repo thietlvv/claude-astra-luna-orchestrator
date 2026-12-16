@@ -62,6 +62,54 @@ map the path, a worker to implement it, and the tester and reviewer to verify it
 
 Fable may bill to usage credits depending on your plan.
 
+## Kiro worker (optional)
+
+Every profile also ships `.claude/agents/kiro-worker.md`. It hands a bounded,
+well-specified implementation task to [Kiro CLI](https://kiro.dev/docs/cli/)
+in headless mode, so that work is billed to your Kiro credits instead of your
+Claude usage. The wrapper itself runs on Haiku at low effort, and the Claude
+`tester` and `reviewer` still check Kiro's result.
+
+Set it up once on your machine:
+
+```sh
+curl -fsSL https://cli.kiro.dev/install | bash
+kiro-cli login        # opens the browser; a stored login is used by headless runs
+kiro-cli whoami       # should show your account
+```
+
+On Linux, also install Bubblewrap (`bwrap`) so Kiro's sandbox works; macOS needs
+nothing extra. Headless runs can instead use an API key in the `KIRO_API_KEY`
+environment variable (Kiro Pro, Pro+, Pro Max and Power plans only). Keep the
+key in your shell or a secret store, never in this repository or in
+`.claude/settings.json`.
+
+How the orchestrator uses it:
+
+- Ask for it: `/astra-orchestrator ... use Kiro for the implementation`.
+- Or make it the default by adding this line to your project's `CLAUDE.md`:
+  `Prefer kiro-worker over worker for routine implementation.`
+- Optional: `export KIRO_MODEL=<model id>` to pin Kiro's model
+  (`kiro-cli chat --list-models` shows the ids). Kiro's models use credits at
+  different rates.
+
+The wrapper runs:
+
+```sh
+kiro-cli chat --no-interactive --v3 --trust-workspace --trust-all-tools --sandbox < prompt-file
+```
+
+`--trust-all-tools` lets Kiro edit files and run commands without asking, so the
+wrapper keeps `--sandbox` on and will not drop it by itself. It runs Kiro once
+per task, tells Kiro not to commit, push or add dependencies, and reports the
+files Kiro changed. Check remaining credits with `/usage` inside `kiro-cli`.
+
+Kiro's pricing page says its subscription may not be used through "third-party
+automation harnesses ... that route requests outside of Kiro's native
+interfaces". This wrapper calls the official `kiro-cli` binary, the same way
+Kiro's own headless docs show for scripts and CI, but read Kiro's terms
+yourself if you are unsure.
+
 ## What each piece maps to
 
 | Codex original | Here |
@@ -80,6 +128,7 @@ Fable may bill to usage credits depending on your plan.
 - Read-only roles are blocked from the edit tools but can still run Bash.
 - No settings key sets a default effort for generic subagents.
 - The concurrency limit has not been tested against a real session yet.
+- `kiro-worker` has not been run against a real Kiro account yet.
 - `scripts/token_usage.py`, `setup.ps1` and the guides are not ported yet.
 
 The full migration notes (Vietnamese) are in `KE-HOACH-CHUYEN-DOI.md`.
