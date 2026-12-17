@@ -26,12 +26,15 @@ skill that decides when to delegate.
 ## Install
 
 ```sh
-./setup.sh
+./setup.sh                                    # asks for target and profile
+./setup.sh --target ../my-app --profile pro   # no questions
+./setup.sh --list                             # profile names
 ```
 
-Enter the path of another repository and pick a profile. The installer copies
-`profiles/<profile>/.claude/` to `<target>/.claude/` (asking before replacing
-existing files) and creates or appends to `<target>/CLAUDE.md`.
+The installer builds `<target>/.claude/` from `template/` with the values of one
+line in `profiles.conf`, asks before replacing a changed file (`--yes` replaces
+without asking), and creates or appends to `<target>/CLAUDE.md`. It needs `sh`;
+the read-only guard also needs `bash` and `jq`.
 
 Then, in the target repository:
 
@@ -47,6 +50,8 @@ map the path, a worker to implement it, and the tester and reviewer to verify it
 ```
 
 ## Profiles
+
+Each profile is one line in `profiles.conf`; add a line to make your own.
 
 | # | Profile | Root | explorer / worker / tester / researcher | Reviewer | Parallel |
 |---|---|---|---|---|---:|
@@ -110,6 +115,41 @@ interfaces". This wrapper calls the official `kiro-cli` binary, the same way
 Kiro's own headless docs show for scripts and CI, but read Kiro's terms
 yourself if you are unsure.
 
+## Read-only roles
+
+`explorer` and `reviewer` may only use Read, Grep, Glob and Bash, run in
+`dontAsk` permission mode, and carry a `PreToolUse` hook
+(`.claude/hooks/readonly-bash.sh`) that allows only read-only commands: `git
+log/diff/show/status/blame/grep`, `ls`, `cat`, `head`, `tail`, `wc`, `find`
+(without `-delete`/`-exec`), `grep`, `rg`, `sed -n N,Mp` and a few more. It
+blocks redirection, command substitution, environment assignments and
+everything else. The hook is a guard, not a security boundary. If your main
+session runs in `acceptEdits`, auto or bypass mode, Claude Code ignores the
+subagent's `permissionMode`, but the hook still applies.
+
+## Token usage
+
+```sh
+scripts/token_usage.py --list                   # recent sessions
+scripts/token_usage.py --latest                 # newest session, Markdown table
+scripts/token_usage.py --session 3f2a --format json
+```
+
+It reads `~/.claude/projects/<project>/<session>.jsonl` and the subagent
+transcripts under `<session>/subagents/`, counts each API response once, and
+splits input, cache write, cache read and output tokens by thread, role and
+model. Inside a session, `/cost` and `/usage` give the live view.
+
+## Layout
+
+```text
+template/            agents, skill and hook, with {{PLACEHOLDERS}}
+profiles.conf        model and effort per profile
+setup.sh             renders template/ + one profile into a target repo
+scripts/token_usage.py
+tests/               python3 tests/test_setup.py, test_readonly_hook.py, test_token_usage.py
+```
+
 ## What each piece maps to
 
 | Codex original | Here |
@@ -121,15 +161,17 @@ yourself if you are unsure.
 | `AGENTS.md` | `CLAUDE.md` |
 | `default_subagent_model` | `CLAUDE_CODE_SUBAGENT_MODEL` |
 | `max_concurrent_threads_per_session` | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` |
-| `sandbox_mode = "read-only"` | `disallowedTools: Edit, Write, NotebookEdit` |
+| `sandbox_mode = "read-only"` | `tools` list + `dontAsk` + read-only Bash hook |
+| `scripts/token_usage.py` (Codex rollouts) | `scripts/token_usage.py` (Claude Code transcripts) |
 
 ## Known gaps
 
-- Read-only roles are blocked from the edit tools but can still run Bash.
 - No settings key sets a default effort for generic subagents.
 - The concurrency limit has not been tested against a real session yet.
 - `kiro-worker` has not been run against a real Kiro account yet.
-- `scripts/token_usage.py`, `setup.ps1` and the guides are not ported yet.
+- `token_usage.py` is tested on sample transcripts, not yet on real ones; the
+  transcript format is not formally documented and may change.
+- No Windows installer (`setup.ps1`) yet.
 
 The full migration notes (Vietnamese) are in `KE-HOACH-CHUYEN-DOI.md`.
 

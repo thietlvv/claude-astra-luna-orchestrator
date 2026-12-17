@@ -65,7 +65,7 @@ Nó là bộ cấu hình cho Codex CLI, không có code chạy chính. Gồm:
 
 ## Đã làm sẵn trong thư mục này
 
-- `profiles/<6 profile>/.claude/settings.json`, `agents/*.md`, `skills/astra-orchestrator/SKILL.md`
+- `template/` (agents, skill, hook) + `profiles.conf`; `setup.sh` sinh `.claude/` cho profile đã chọn
 - `CLAUDE.md` (bản chính sách điều phối không còn chữ Codex)
 - `setup.sh` (đã thử cài vào thư mục tạm: tạo mới và nối vào CLAUDE.md có sẵn đều chạy đúng)
 
@@ -91,3 +91,15 @@ Model theo từng profile:
 6. Đổi tên profile cho hợp gói Claude, rồi đẩy lên một repo/fork của bạn. (~30 phút)
 
 Tổng: khoảng một ngày làm, phần lõi (bước 1–3) xong trong khoảng 1 giờ.
+
+## Cập nhật 17/12/2026: tối ưu
+
+- Gộp 6 bản sao profile thành một nguồn: `template/` + `profiles.conf`.
+  Sửa một vai chỉ cần sửa một file. `setup.sh` có thêm `--target`, `--profile`,
+  `--yes`, `--list`.
+- explorer và reviewer chỉ đọc thật hơn: chỉ còn Read/Grep/Glob/Bash, chạy chế độ
+  `dontAsk`, và có hook chặn mọi lệnh Bash có thể ghi file.
+- SKILL.md rút từ khoảng 1150 xuống khoảng 600 từ, bỏ phần lặp, gom vai và model
+  vào một bảng.
+- `scripts/token_usage.py` viết lại cho log Claude Code; có test với log mẫu.
+- Thêm test cho setup, hook và script đo token.
