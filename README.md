@@ -174,6 +174,7 @@ tests/               python3 tests/test_setup.py, test_readonly_hook.py, test_to
 - No Windows installer (`setup.ps1`) yet.
 
 The full migration notes (Vietnamese) are in `KE-HOACH-CHUYEN-DOI.md`.
+A step-by-step test guide (Vietnamese) is in `docs/HUONG-DAN-TEST.md`.
 
 ## License
 
