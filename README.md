@@ -3,8 +3,9 @@
 A Claude Code port of [donvito/codex-astra-luna-orchestrator](https://github.com/donvito/codex-astra-luna-orchestrator)
 (Apache License 2.0, see `LICENSE`). The original targets OpenAI Codex CLI; this
 version installs the same orchestrator setup for Claude Code: a root agent that
-plans and integrates, five specialised subagents, and the `astra-orchestrator`
-skill that decides when to delegate.
+plans and integrates, five specialised subagents, two optional workers that
+hand small edits to Kiro or OpenRouter, and the `astra-orchestrator` skill that
+decides when to delegate.
 
 ```text
               root (Opus / Fable / Sonnet, per profile)
@@ -48,6 +49,99 @@ Trust the folder when asked, check the roles with `/agents`, and run the skill:
 /astra-orchestrator Implement the invoice export endpoint. Use the explorer to
 map the path, a worker to implement it, and the tester and reviewer to verify it.
 ```
+
+## Quick start: test it step by step
+
+Do steps 1 to 5 with the normal Claude workers first. Try Kiro (step 6) and
+OpenRouter (step 7) only after that works. A Vietnamese copy of these steps is
+in `docs/HUONG-DAN-TEST.md`.
+
+1. **Prepare.** You need `git`, `python3`, `jq` and Claude Code (`claude`),
+   signed in. Then:
+
+   ```sh
+   git clone https://github.com/thietlvv/claude-astra-luna-orchestrator
+   cd claude-astra-luna-orchestrator
+   python3 tests/test_setup.py
+   python3 tests/test_readonly_hook.py
+   python3 tests/test_token_usage.py
+   ```
+
+   All three must pass. Without `jq`, `explorer` and `reviewer` are blocked
+   from every Bash command.
+
+2. **Install into a scratch repository.** Use a small repo that has tests, not
+   one you work in.
+
+   ```sh
+   ./setup.sh --list
+   ./setup.sh --target ../scratch-repo --profile pro
+   ```
+
+   Check that `../scratch-repo/.claude/` holds `agents/`, `skills/`, `hooks/`
+   and `settings.json`, and that its `CLAUDE.md` mentions `astra-orchestrator`.
+
+3. **Open Claude Code.**
+
+   ```sh
+   cd ../scratch-repo
+   claude
+   ```
+
+   Trust the folder when asked, then run `/agents`. You should see explorer,
+   worker, kiro-worker, openrouter-worker, tester, reviewer and researcher.
+
+4. **Run a small task.**
+
+   ```text
+   /astra-orchestrator Add a function that checks whether an email address is valid, with tests. Use the explorer to find where it belongs, a worker to write it, and the tester and reviewer to check it.
+   ```
+
+   Watch that the root hands work to the right roles, that `explorer` and
+   `reviewer` are blocked if they try to write, that `tester` runs real tests,
+   and that the root checks the result before it says it is done.
+
+5. **Check token use.** Leave the Claude Code session, then in this repository:
+
+   ```sh
+   python3 scripts/token_usage.py --list
+   python3 scripts/token_usage.py --latest
+   ```
+
+   A table with numbers per role and model means the script read the real
+   transcript. Inside a session, `/cost` and `/usage` give the live view.
+
+6. **Try Kiro (optional).** Set it up as in [Kiro worker](#kiro-worker-optional):
+
+   ```sh
+   curl -fsSL https://cli.kiro.dev/install | bash
+   kiro-cli login
+   kiro-cli whoami
+   ```
+
+   On Linux also install Bubblewrap (`bwrap`). Run step 4 again and add
+   `Use Kiro for the implementation.` at the end. Check that `kiro-worker`
+   calls `kiro-cli`, lists the files Kiro changed, and that `tester` and
+   `reviewer` still check the result. `/usage` inside `kiro-cli` shows the
+   credits left.
+
+7. **Try OpenRouter (optional).** Set it up as in
+   [OpenRouter worker](#openrouter-worker-optional), in the shell that starts
+   Claude Code:
+
+   ```sh
+   export OPENROUTER_API_KEY=...        # from openrouter.ai/keys, never in the repo
+   export OPENROUTER_MODEL=<model id>   # from openrouter.ai/models
+   ```
+
+   Install again with `./setup.sh --target ../scratch-repo --profile pro --yes`,
+   start `claude` from that same shell, run step 4 again and add
+   `Use OpenRouter for the implementation.` at the end. Check that
+   `openrouter-worker` reports the model it used and the files it changed, and
+   that `tester` and `reviewer` still check the result. Your spend shows on
+   OpenRouter's Activity page.
+
+If a step fails, note which step and keep the full error message.
 
 ## Profiles
 

@@ -1,6 +1,6 @@
 # Hướng dẫn chạy thử orchestrator
 
-Làm lần lượt từ bước 1 đến bước 5 với worker thường trước. Khi phần đó chạy ổn mới thử Kiro ở bước 6.
+Làm lần lượt từ bước 1 đến bước 5 với worker thường trước. Khi phần đó chạy ổn mới thử Kiro ở bước 6 và OpenRouter ở bước 7.
 
 ## 1. Chuẩn bị
 
@@ -34,7 +34,7 @@ cd ../repo-thu
 claude
 ```
 
-Chọn tin tưởng thư mục khi được hỏi, rồi gõ `/agents`. Phải thấy đủ: explorer, worker, kiro-worker, tester, reviewer, researcher.
+Chọn tin tưởng thư mục khi được hỏi, rồi gõ `/agents`. Phải thấy đủ: explorer, worker, kiro-worker, openrouter-worker, tester, reviewer, researcher.
 
 ## 4. Chạy một việc nhỏ
 
@@ -73,6 +73,29 @@ Trên Linux cài thêm Bubblewrap (`bwrap`). Sau đó chạy lại bước 4 và
 Cần để ý: kiro-worker có gọi được `kiro-cli`, có liệt kê file Kiro đã sửa, và tester, reviewer vẫn kiểm tra kết quả. Xem credit còn lại bằng `/usage` trong `kiro-cli`.
 
 Lưu ý: điều khoản của Kiro cấm dùng gói qua "third-party automation harnesses". Wrapper gọi `kiro-cli` chính chủ, nhưng nên tự đọc điều khoản trước khi dùng thường xuyên.
+
+## 7. Thử OpenRouter (tùy chọn)
+
+Đặt hai biến này trong chính shell sẽ mở Claude Code. Không ghi khóa vào repo, `.claude/settings.json` hay file `.env`.
+
+```sh
+export OPENROUTER_API_KEY=...        # lấy ở openrouter.ai/keys
+export OPENROUTER_MODEL=<model id>   # chọn ở openrouter.ai/models
+```
+
+Cài lại vào repo thử rồi mở Claude Code từ shell đó:
+
+```sh
+./setup.sh --target ../repo-thu --profile pro --yes
+cd ../repo-thu
+claude
+```
+
+Chạy lại bước 4 và thêm vào cuối lệnh: `Dùng OpenRouter cho phần viết code.`
+
+Cần để ý: openrouter-worker có báo model đã dùng và các file đã sửa, model có gọi công cụ sai hay sửa file lộn xộn không, và tester, reviewer vẫn kiểm tra kết quả. Số tiền đã tốn xem ở trang Activity của OpenRouter, không xem con số Claude Code in ra.
+
+Nếu sandbox của Claude Code chặn phiên con kết nối tới `openrouter.ai`, Claude Code sẽ hỏi trước khi chạy ngoài sandbox.
 
 ## Khi gặp lỗi
 
