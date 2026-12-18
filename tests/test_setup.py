@@ -46,8 +46,26 @@ class SetupTest(unittest.TestCase):
                 fm = frontmatter(c / "agents" / "reviewer.md")
                 self.assertEqual((fm["model"], fm["effort"]), (rv, rv_eff))
                 self.assertEqual(frontmatter(c / "agents" / "kiro-worker.md")["model"], "haiku")
+                orw = frontmatter(c / "agents" / "openrouter-worker.md")
+                self.assertEqual(orw["model"], "haiku")
+                self.assertNotIn("Edit", orw["tools"])
                 self.assertTrue((c / "hooks" / "readonly-bash.sh").stat().st_mode & 0o111)
                 self.assertIn(f"at most {par} at a time", (c / "skills/astra-orchestrator/SKILL.md").read_text())
+
+    def test_no_keys_in_repo(self):
+        import re, subprocess
+        files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        pat = re.compile(r"sk-or-v1-[0-9a-f]{16,}|sk-ant-[A-Za-z0-9_-]{16,}|KIRO_API_KEY=[A-Za-z0-9]")
+        for f in files:
+            p = ROOT / f
+            if p.is_file():
+                self.assertIsNone(pat.search(p.read_text(errors="ignore")), f)
+
+    def test_openrouter_worker_reads_key_from_env(self):
+        text = (self.install("pro") / ".claude/agents/openrouter-worker.md").read_text()
+        self.assertIn('ANTHROPIC_AUTH_TOKEN="$OPENROUTER_API_KEY"', text)
+        self.assertIn('ANTHROPIC_API_KEY=""', text)
+        self.assertIn("--disallowedTools", text)
 
     def test_read_only_roles_have_guard(self):
         t = self.install("pro")

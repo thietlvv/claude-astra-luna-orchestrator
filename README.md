@@ -115,6 +115,64 @@ interfaces". This wrapper calls the official `kiro-cli` binary, the same way
 Kiro's own headless docs show for scripts and CI, but read Kiro's terms
 yourself if you are unsure.
 
+## OpenRouter worker (optional)
+
+Every profile also ships `.claude/agents/openrouter-worker.md`. Like
+`kiro-worker`, it hands a small, well-specified implementation task to a
+separate process: a headless `claude -p` pointed at
+[OpenRouter](https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration)
+instead of Anthropic, on a cheaper model you pick. That run is billed to your
+OpenRouter credits. The root, `tester` and `reviewer` keep running on your
+Claude plan and check the result.
+
+Set it up in the shell that starts Claude Code:
+
+```sh
+export OPENROUTER_API_KEY=...          # your OpenRouter key, from openrouter.ai/keys
+export OPENROUTER_MODEL=<model id>     # for example a model id from openrouter.ai/models
+export OPENROUTER_MAX_TURNS=30         # optional cap per run (default 30)
+```
+
+Keep the key in your shell profile or a secret store, never in this repository,
+in `.claude/settings.json` or in a project `.env` file.
+
+How the orchestrator uses it:
+
+- Ask for it: `/astra-orchestrator ... use OpenRouter for the small edits`.
+- Or make it the default by adding this line to your project's `CLAUDE.md`:
+  `Prefer openrouter-worker over worker for small, well-specified edits.`
+
+The wrapper runs, from the repository root:
+
+```sh
+env -u CLAUDECODE ANTHROPIC_BASE_URL=https://openrouter.ai/api \
+  ANTHROPIC_AUTH_TOKEN="$OPENROUTER_API_KEY" ANTHROPIC_API_KEY="" \
+  claude -p --model "$OPENROUTER_MODEL" --permission-mode acceptEdits \
+  --allowedTools "Read,Edit,Write,Glob,Grep" \
+  --disallowedTools "Bash,Agent,WebFetch,WebSearch" \
+  --strict-mcp-config --max-turns 30 < prompt-file
+```
+
+That process may only read and edit files: no shell, subagents, web or MCP
+servers. It runs once per task, and the wrapper reports the files it changed.
+
+Things to know before you use it:
+
+- **Cost:** you pay OpenRouter's price for the model, and OpenRouter adds a fee
+  when you buy credits by card. Check spend on OpenRouter's Activity page; the
+  cost Claude Code prints for that run uses Anthropic prices and is not your
+  bill.
+- **Tool use:** Claude Code is only guaranteed to work with Anthropic's own API.
+  Non-Claude models (GLM, Qwen, DeepSeek and others) may call tools wrongly or
+  make garbled edits, which is why the run is capped, shell-free and always
+  followed by `tester`.
+- **Account features:** the process signs in with your OpenRouter key, not your
+  Claude account, so features that need your claude.ai login, such as Remote
+  Control, do not work in it.
+- **Sandbox:** the profiles turn on Claude Code's Bash sandbox. If it blocks the
+  nested `claude` from reaching `openrouter.ai` or writing its session files
+  under `~/.claude`, Claude Code asks before running it outside the sandbox.
+
 ## Read-only roles
 
 `explorer` and `reviewer` may only use Read, Grep, Glob and Bash, run in
@@ -169,6 +227,8 @@ tests/               python3 tests/test_setup.py, test_readonly_hook.py, test_to
 - No settings key sets a default effort for generic subagents.
 - The concurrency limit has not been tested against a real session yet.
 - `kiro-worker` has not been run against a real Kiro account yet.
+- `openrouter-worker` has not been run against a real OpenRouter account yet,
+  and how it behaves under the Bash sandbox is untested.
 - `token_usage.py` is tested on sample transcripts, not yet on real ones; the
   transcript format is not formally documented and may change.
 - No Windows installer (`setup.ps1`) yet.
